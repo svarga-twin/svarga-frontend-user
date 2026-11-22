@@ -7,6 +7,7 @@ import { getKoridorDetail } from "../services/koridorService";
 import { getUmkmByKoridor } from "../services/contentService";
 import SmartImage from "../components/global/SmartImage";
 import EcoCoach from "../components/global/EcoCoach";
+import { useSensorSnapshot } from "../hooks/useSensorSnapshot";
 import maskot from "../assets/pages/koridor/maskot.png";
 
 const goodStatus = ["Sehat", "Sejuk", "Nyaman", "Tenang", "Rendah"];
@@ -293,6 +294,10 @@ export default function KoridorDetailPage() {
   const [umkm, setUmkm] = useState([]);
   const [km, setKm] = useState(1.5);
   const [perWeek, setPerWeek] = useState(5);
+  // Bacaan live ESP32 (DHT11 + BMP280). Tekanan & ketinggian hanya ada bila BMP280 terpasang.
+  const snap = useSensorSnapshot(koridor ? koridor.id : null);
+  const tekanan = snap.readings?.pressure;
+  const ketinggian = snap.readings?.altitude;
 
   useEffect(() => {
     // `cancelled` mencegah balasan koridor lama menimpa koridor baru bila id berubah
@@ -389,6 +394,12 @@ export default function KoridorDetailPage() {
               <SensorRow icon="sensorChip" label="Kualitas Udara" value={`PM2.5: ${koridor.sensor.pm25}`} status={koridor.sensor.pm25_status} />
               <SensorRow icon="thermometer" label="Suhu" value={`${koridor.sensor.suhu}°C`} status={koridor.sensor.suhu_status} />
               <SensorRow icon="humidity" label="Kelembaban" value={`${koridor.sensor.kelembaban}%`} status={koridor.sensor.kelembaban_status} />
+              {tekanan && (
+                <SensorRow icon="gauge" label="Tekanan Udara" value={`${Number(tekanan.value).toFixed(1)} hPa`} status={tekanan.is_stale ? "Data lama" : "Live"} />
+              )}
+              {ketinggian && (
+                <SensorRow icon="compass" label="Ketinggian (perkiraan)" value={`${Number(ketinggian.value).toFixed(1)} m`} status={ketinggian.is_stale ? "Data lama" : "Live"} />
+              )}
               <SensorRow icon="sound" label="Kebisingan" value={`${koridor.sensor.kebisingan} dB`} status={koridor.sensor.kebisingan_status} />
               <SensorRow icon="weather" label="Indeks UV" value={koridor.sensor.uv_index} status={koridor.sensor.uv_status} />
             </div>
